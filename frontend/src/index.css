@@ -1,36 +1,43 @@
 /* === SSRP Generator — Design System === */
-/* Deep space theme with neon cyan accent, Orbitron + Inter fonts */
+/* Clean, restrained theme. Light mode default, dark mode via [data-theme="dark"] */
+/* Anti-slop: one accent, no neon/glow, no grain overlay */
 
 :root {
-  /* === Color Tokens === */
-  --bg-deep: #07080F;
-  --bg-deep-secondary: #0B0D1A;
-  --bg-surface: rgba(18, 19, 42, 0.85);
-  --bg-surface-solid: #12132A;
-  --bg-elevated: rgba(26, 28, 58, 0.9);
-  
-  --accent-cyan: #00D4FF;
-  --accent-cyan-dim: rgba(0, 212, 255, 0.15);
-  --accent-cyan-glow: rgba(0, 212, 255, 0.25);
-  --accent-purple: #7C5CFC;
-  --accent-purple-dim: rgba(124, 92, 252, 0.15);
-  
-  --text-primary: #F1F7FA;
-  --text-secondary: #C8D0DD;
-  --text-muted: #7B8CA8;
-  --text-dim: #4A5A78;
-  
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-medium: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(0, 212, 255, 0.3);
-  
+  /* === Light Mode (default) === */
+  --bg: #F8F9FA;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F0F1F3;
+  --accent: #3B82F6;
+  --accent-dim: rgba(59, 130, 246, 0.1);
+  --text: #1A1A2E;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --text-dim: #9CA3AF;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-medium: rgba(0, 0, 0, 0.12);
+
   /* === Typography === */
   --font-display: 'Orbitron', system-ui, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
-  
+
   font-size: 16px;
   line-height: 1.6;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0A0A0A;
+  --bg-surface: #121212;
+  --bg-elevated: #1A1A1A;
+  --accent: #3B82F6;
+  --accent-dim: rgba(59, 130, 246, 0.15);
+  --text: #F1F7FA;
+  --text-secondary: #D1D5DB;
+  --text-muted: #9CA3AF;
+  --text-dim: #6B7280;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-medium: rgba(255, 255, 255, 0.12);
   color-scheme: dark;
 }
 
@@ -41,7 +48,7 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-deep);
+  background-color: var(--bg);
 }
 
 body {
@@ -49,13 +56,14 @@ body {
   padding: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-deep);
-  color: var(--text-primary);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  transition: background-color 300ms ease, color 300ms ease;
 }
 
 #root {
@@ -88,16 +96,16 @@ kbd {
   justify-content: center;
   padding: 1px 6px;
   font-size: 0.7rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-muted);
 }
 
 /* === Selection === */
 ::selection {
-  background: var(--accent-cyan-dim);
-  color: var(--text-primary);
+  background: var(--accent-dim);
+  color: var(--text);
 }
 
 /* === Scrollbar === */
@@ -109,16 +117,16 @@ kbd {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border-medium);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--text-dim);
 }
 
 /* === Focus Visible === */
 :focus-visible {
-  outline: 2px solid var(--accent-cyan);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -130,8 +138,8 @@ kbd {
   left: 0;
   z-index: 10000;
   padding: 0.5rem 1rem;
-  background: var(--accent-cyan);
-  color: #000;
+  background: var(--accent);
+  color: #fff;
   font-weight: 700;
   font-size: 0.875rem;
   text-decoration: none;
@@ -140,18 +148,6 @@ kbd {
 }
 .skip-link:focus {
   top: 0;
-}
-
-/* === Grain Overlay === */
-.grain-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 256px 256px;
 }
 
 /* === Animations === */
@@ -174,15 +170,6 @@ kbd {
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-
-@keyframes glowPulse {
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(0, 212, 255, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
   }
 }
 
@@ -215,8 +202,5 @@ kbd {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  .grain-overlay {
-    opacity: 0.015;
   }
 }
