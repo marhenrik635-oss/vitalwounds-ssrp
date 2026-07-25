@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { fabric } from 'fabric';
+import './App.css';
 
 const SSRPGenerator = () => {
   const canvasRef = useRef(null);
@@ -10,11 +11,11 @@ const SSRPGenerator = () => {
   const [fontWeight, setFontWeight] = useState('bold');
   const [strokeWidth, setStrokeWidth] = useState(2);
   const [activeObject, setActiveObject] = useState(null);
+  const [canvasEmpty, setCanvasEmpty] = useState(true);
 
   useEffect(() => {
-    // Initial dummy canvas
     const canvas = new fabric.Canvas(canvasRef.current, {
-      backgroundColor: '#1e1e2e',
+      backgroundColor: '#1a1b2e',
       width: 800,
       height: 450,
       selection: true,
@@ -38,11 +39,13 @@ const SSRPGenerator = () => {
     canvas.on('selection:created', updateActiveObjectState);
     canvas.on('selection:updated', updateActiveObjectState);
     canvas.on('selection:cleared', () => setActiveObject(null));
+    canvas.on('object:added', () => setCanvasEmpty(false));
+    canvas.on('object:removed', () => {
+      setCanvasEmpty(canvas.getObjects().length === 0);
+    });
 
-    // Handle delete key
     const handleKeyDown = (e) => {
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        // Only delete if not editing text
         const active = canvas.getActiveObject();
         if (active && !active.isEditing) {
           canvas.remove(active);
@@ -67,27 +70,21 @@ const SSRPGenerator = () => {
       reader.onload = (f) => {
         fabric.Image.fromURL(f.target.result, (img) => {
           const canvas = fabricCanvasRef.current;
-          
-          // Match canvas aspect ratio and size to the uploaded image (max width 960px)
           const maxWidth = 960;
           let width = img.width;
           let height = img.height;
-          
           if (width > maxWidth) {
             height = (maxWidth / width) * height;
             width = maxWidth;
           }
-
           canvas.setWidth(width);
           canvas.setHeight(height);
-          
           img.set({
             scaleX: width / img.width,
             scaleY: height / img.height,
             originX: 'left',
             originY: 'top',
           });
-          
           canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
         });
       };
@@ -97,37 +94,31 @@ const SSRPGenerator = () => {
 
   const addTextToCanvas = () => {
     if (!textInput.trim()) return;
-
-    // SSRP colors: * prefix is purple, otherwise standard SAMP white/yellowish.
     const isPurple = textInput.startsWith('*');
-    const displayColor = isPurple ? '#c2a2da' : '#ffffff'; // SAMP standard purple & white
+    const displayColor = isPurple ? '#c2a2da' : '#ffffff';
     const actualText = isPurple ? textInput.substring(1).trim() : textInput;
-
     const text = new fabric.IText(actualText, {
-      left: 50,
-      top: 50,
+      left: 50, top: 50,
       fontSize: fontSize,
       fontFamily: fontFamily,
       fontWeight: fontWeight,
       fill: displayColor,
       stroke: '#000000',
       strokeWidth: strokeWidth,
-      paintFirst: 'stroke', // Outlined stroke behind fill
+      paintFirst: 'stroke',
       editable: true,
       hasControls: true,
       hasBorders: true,
-      cornerColor: '#3b82f6',
+      cornerColor: '#00D4FF',
       cornerSize: 8,
       transparentCorners: false,
     });
-
     fabricCanvasRef.current.add(text);
     fabricCanvasRef.current.setActiveObject(text);
     fabricCanvasRef.current.renderAll();
     setActiveObject(text);
-    setTextInput(''); // Clear input for next text
+    setTextInput('');
   };
-
   const updateActiveText = (prop, value) => {
     const active = fabricCanvasRef.current.getActiveObject();
     if (active) {
@@ -154,19 +145,16 @@ const SSRPGenerator = () => {
     setFontSize(size);
     updateActiveText('fontSize', size);
   };
-
   const handleStrokeWidthChange = (e) => {
     const stroke = parseFloat(e.target.value);
     setStrokeWidth(stroke);
     updateActiveText('strokeWidth', stroke);
   };
-
   const handleFontFamilyChange = (e) => {
     const font = e.target.value;
     setFontFamily(font);
     updateActiveText('fontFamily', font);
   };
-
   const handleFontWeightChange = (e) => {
     const weight = e.target.checked ? 'bold' : 'normal';
     setFontWeight(weight);
@@ -185,13 +173,10 @@ const SSRPGenerator = () => {
 
   const downloadImage = () => {
     if (fabricCanvasRef.current) {
-      const dataURL = fabricCanvasRef.current.toDataURL({
-        format: 'png',
-        quality: 1,
-      });
+      const dataURL = fabricCanvasRef.current.toDataURL({ format: 'png', quality: 1 });
       const link = document.createElement('a');
       link.href = dataURL;
-      link.download = 'ssrp.png';
+      link.download = 'ssrp-screenshot.png';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -199,131 +184,93 @@ const SSRPGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col items-center p-6">
-      
-      {/* Header */}
-      <header className="w-full max-w-6xl flex items-center justify-between border-b border-slate-900 pb-4 mb-8">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">SR</div>
-          <span className="font-bold text-lg tracking-tight">VitalWounds <span className="text-indigo-500">SSRP</span></span>
+    <div className="app-container">
+      <div className="grain-overlay" aria-hidden="true" />
+      <a href="#main-content" className="skip-link">Skip to content</a>
+
+      <header className="app-header animate-fade-in-up">
+        <div className="app-logo">
+          <div className="logo-icon">SR</div>
+          <span className="logo-text">VitalWounds <span className="logo-text-accent">SSRP</span></span>
         </div>
-        <button onClick={downloadImage} className="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-          Download Hasil
+        <button onClick={downloadImage} className="btn-download">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span>Download Hasil</span>
         </button>
       </header>
 
-      {/* Editor Layout */}
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left: Controls */}
-        <div className="lg:col-span-4 bg-slate-900 border border-slate-900 rounded-2xl p-6 flex flex-col gap-6 h-fit shadow-xl">
-          
-          {/* Background Upload */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Upload Screenshot Game</label>
-            <input 
-              type="file" 
-              accept="image/*" 
-              onChange={handleImageUpload} 
-              className="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600/10 file:text-indigo-400 hover:file:bg-indigo-600/20 cursor-pointer"
-            />
+      <main id="main-content" className="main-layout">
+        <div className="glass-panel animate-fade-in-up delay-2">
+          <div className="panel-section">
+            <span className="panel-label">Upload Screenshot</span>
+            <div className="upload-zone">
+              <input type="file" accept="image/*" onChange={handleImageUpload} />
+              <div className="upload-zone-text">
+                <svg className="upload-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+                <span>Klik untuk pilih gambar game</span>
+                <span style={{fontSize:'0.675rem',color:'var(--text-dim)'}}>PNG, JPG, WEBP</span>
+              </div>
+            </div>
           </div>
 
-          {/* Text Input Area */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Input Teks SSRP</label>
-            <textarea 
-              rows="3" 
-              value={textInput} 
-              onChange={handleTextInputChange}
-              placeholder="Lorenzo Marino says: Hello World. (Gunakan * di depan untuk teks ungu)"
-              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition"
-            />
-            <div className="flex gap-2 mt-3">
-              <button onClick={addTextToCanvas} className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-semibold transition">
+          <div className="panel-section">
+            <span className="panel-label">Input Teks SSRP</span>
+            <textarea rows="3" value={textInput} onChange={handleTextInputChange} placeholder="Gunakan * untuk teks ungu.\nContoh: *Lorenzo Marino says: Hello" className="text-input-area" />
+            <div className="btn-group">
+              <button onClick={addTextToCanvas} className="btn-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                 Tambah Teks
               </button>
-              <button 
-                onClick={deleteActiveObject} 
-                disabled={!activeObject}
-                className="px-4 bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 rounded-xl text-sm font-semibold transition disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                Hapus Teks
-              </button>
+              <button onClick={deleteActiveObject} disabled={!activeObject} className="btn-danger">Hapus</button>
             </div>
           </div>
 
-          {/* Typography Settings */}
-          <div className="border-t border-slate-800/60 pt-4 flex flex-col gap-4">
-            
-            {/* Font Family */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Font Family</label>
-              <select 
-                value={fontFamily} 
-                onChange={handleFontFamilyChange}
-                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500 transition"
-              >
-                <option value="Arial">Arial (SAMP Default)</option>
-                <option value="Impact">Impact (Classic GTA)</option>
-                <option value="Courier New">Courier New</option>
-                <option value="Georgia">Georgia</option>
-              </select>
-            </div>
+          <hr className="section-divider" />
 
-            {/* Font Size & Stroke */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Ukuran Font ({fontSize}px)</label>
-                <input 
-                  type="range" 
-                  min="12" 
-                  max="60" 
-                  value={fontSize} 
-                  onChange={handleFontSizeChange}
-                  className="w-full accent-indigo-500 bg-slate-950 h-1.5 rounded-lg cursor-pointer"
-                />
+          <div className="panel-section">
+            <span className="panel-label">Pengaturan Teks</span>
+            <div className="settings-grid">
+              <div style={{gridColumn:'1 / -1'}}>
+                <select value={fontFamily} onChange={handleFontFamilyChange} className="select-input">
+                  <option value="Arial">Arial (SAMP Default)</option>
+                  <option value="Impact">Impact (Classic GTA)</option>
+                  <option value="Courier New">Courier New</option>
+                  <option value="Georgia">Georgia</option>
+                </select>
               </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Stroke Outline ({strokeWidth}px)</label>
-                <input 
-                  type="range" 
-                  min="0" 
-                  max="5" 
-                  step="0.5"
-                  value={strokeWidth} 
-                  onChange={handleStrokeWidthChange}
-                  className="w-full accent-indigo-500 bg-slate-950 h-1.5 rounded-lg cursor-pointer"
-                />
+              <div className="range-group">
+                <div className="range-header"><span className="panel-label" style={{textTransform:'none',letterSpacing:0}}>Ukuran</span><span className="range-value">{fontSize}px</span></div>
+                <input type="range" min="12" max="60" value={fontSize} onChange={handleFontSizeChange} />
+              </div>
+              <div className="range-group">
+                <div className="range-header"><span className="panel-label" style={{textTransform:'none',letterSpacing:0}}>Outline</span><span className="range-value">{strokeWidth}px</span></div>
+                <input type="range" min="0" max="5" step="0.5" value={strokeWidth} onChange={handleStrokeWidthChange} />
               </div>
             </div>
-
-            {/* Bold Toggle */}
-            <label className="flex items-center gap-2 cursor-pointer mt-2 text-sm text-slate-300">
-              <input 
-                type="checkbox" 
-                checked={fontWeight === 'bold'}
-                onChange={handleFontWeightChange}
-                className="rounded bg-slate-950 border-slate-800 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
-              />
+            <label className="toggle-label">
+              <input type="checkbox" checked={fontWeight === 'bold'} onChange={handleFontWeightChange} />
               <span>Teks Bold (Tebal)</span>
             </label>
-
           </div>
 
-          <div className="mt-auto text-[10px] text-slate-600 border-t border-slate-800/40 pt-4">
-            Tips: Klik teks pada kanvas untuk edit/seret. Tekan tombol <kbd className="bg-slate-950 px-1 py-0.5 rounded border border-slate-800">Del</kbd> untuk menghapus.
-          </div>
-        </div>
-
-        {/* Right: Canvas Viewport */}
-        <div className="lg:col-span-8 flex flex-col items-center justify-center bg-slate-900 border border-slate-900 rounded-2xl p-4 shadow-xl overflow-auto min-h-[480px]">
-          <div className="relative border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
-            <canvas ref={canvasRef}></canvas>
+          <div className="tips-footer">
+            <strong>Tips:</strong> Klik teks pada kanvas untuk edit/seret. Tekan <kbd>Del</kbd> untuk hapus. Gunakan <kbd>*</kbd> di awal teks untuk warna ungu (RP).
           </div>
         </div>
 
-      </div>
+        <div className="canvas-wrapper animate-fade-in-up delay-3">
+          <div className="grid-overlay" aria-hidden="true" />
+          <div className="canvas-inner">
+            <canvas ref={canvasRef} />
+          </div>
+          {canvasEmpty && (
+            <div className="empty-state">
+              <svg className="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+              <p className="empty-state-text">Upload screenshot game, lalu tambah teks untuk memulai.</p>
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 };
