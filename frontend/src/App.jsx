@@ -12,6 +12,7 @@ const SSRPGenerator = () => {
   const [strokeWidth, setStrokeWidth] = useState(2);
   const [activeObject, setActiveObject] = useState(null);
   const [canvasEmpty, setCanvasEmpty] = useState(true);
+  const [textColor, setTextColor] = useState('#ffffff');
 
   useEffect(() => {
     const canvas = new fabric.Canvas(canvasRef.current, {
@@ -31,6 +32,7 @@ const SSRPGenerator = () => {
         setFontFamily(active.fontFamily);
         setFontWeight(active.fontWeight);
         setStrokeWidth(active.strokeWidth || 0);
+        setTextColor(active.fill || '#ffffff');
       } else {
         setActiveObject(null);
       }
@@ -94,8 +96,9 @@ const SSRPGenerator = () => {
 
   const addTextToCanvas = () => {
     if (!textInput.trim()) return;
+    // * prefix = purple (SSRP RP style), otherwise use selected color
     const isPurple = textInput.startsWith('*');
-    const displayColor = isPurple ? '#c2a2da' : '#ffffff';
+    const displayColor = isPurple ? '#c2a2da' : textColor;
     const actualText = isPurple ? textInput.substring(1).trim() : textInput;
     const text = new fabric.IText(actualText, {
       left: 50, top: 50,
@@ -117,8 +120,24 @@ const SSRPGenerator = () => {
     fabricCanvasRef.current.setActiveObject(text);
     fabricCanvasRef.current.renderAll();
     setActiveObject(text);
+    setTextColor(displayColor);
     setTextInput('');
   };
+
+  const handleApplyColor = (color) => {
+    setTextColor(color);
+    const canvas = fabricCanvasRef.current;
+    const active = canvas.getActiveObject();
+    if (!active || active.type !== 'i-text') return;
+    // Per-character: if user selected specific chars in editing mode
+    if (active.isEditing && active.selectionStart !== active.selectionEnd) {
+      active.setSelectionStyles({ fill: color });
+    } else {
+      active.set('fill', color);
+    }
+    canvas.renderAll();
+  };
+
   const updateActiveText = (prop, value) => {
     const active = fabricCanvasRef.current.getActiveObject();
     if (active) {
@@ -130,14 +149,6 @@ const SSRPGenerator = () => {
   const handleTextInputChange = (e) => {
     const val = e.target.value;
     setTextInput(val);
-    const active = fabricCanvasRef.current.getActiveObject();
-    if (active) {
-      const isPurple = val.startsWith('*');
-      const displayColor = isPurple ? '#c2a2da' : '#ffffff';
-      const actualText = isPurple ? val.substring(1).trim() : val;
-      active.set({ text: actualText, fill: displayColor });
-      fabricCanvasRef.current.renderAll();
-    }
   };
 
   const handleFontSizeChange = (e) => {
@@ -227,6 +238,30 @@ const SSRPGenerator = () => {
 
           <hr className="section-divider" />
 
+          <div className="panel-section">
+            <span className="panel-label">Warna Teks</span>
+            <div className="color-picker-row">
+              <button onClick={() => handleApplyColor('#ffffff')} className="color-btn" style={{background:'#ffffff'}} title="Putih (default)">
+                {textColor === '#ffffff' && <span className="color-check">&#10003;</span>}
+              </button>
+              <button onClick={() => handleApplyColor('#c2a2da')} className="color-btn" style={{background:'#c2a2da'}} title="Ungu (RP)">
+                {textColor === '#c2a2da' && <span className="color-check" style={{color:'#000'}}>&#10003;</span>}
+              </button>
+              <button onClick={() => handleApplyColor('#ffff00')} className="color-btn" style={{background:'#ffff00'}} title="Kuning SAMP">
+                {textColor === '#ffff00' && <span className="color-check" style={{color:'#000'}}>&#10003;</span>}
+              </button>
+              <div className="color-picker-wrap" title="Custom color">
+                <input type="color" value={textColor} onChange={(e) => handleApplyColor(e.target.value)} className="color-input-native" />
+              </div>
+            </div>
+            {activeObject && (
+              <span style={{fontSize:'0.675rem',color:'var(--text-dim)'}}>
+                {activeObject.isEditing ? 'Select teks di canvas lalu pilih warna untuk character tertentu' : 'Pilih teks di canvas untuk ganti warna'}
+              </span>
+            )}
+          </div>
+
+          <hr className="section-divider" />
           <div className="panel-section">
             <span className="panel-label">Pengaturan Teks</span>
             <div className="settings-grid">

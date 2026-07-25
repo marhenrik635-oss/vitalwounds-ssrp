@@ -540,3 +540,67 @@ input[type="range"]::-moz-range-thumb {
     display: none;
   }
 }
+/* === Color Picker === */
+.color-picker-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.color-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border-medium);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 200ms ease;
+  padding: 0;
+  position: relative;
+}
+
+.color-btn:hover {
+  transform: scale(1.15);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--accent-cyan-glow);
+}
+
+.color-btn:active {
+  transform: scale(0.95);
+}
+
+.color-check {
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-shadow: 0 0 2px rgba(255,255,255,0.5);
+}
+
+.color-picker-wrap {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 2px solid var(--border-medium);
+  cursor: pointer;
+  transition: border-color 200ms ease;
+  flex-shrink: 0;
+}
+
+.color-picker-wrap:hover {
+  border-color: var(--accent-cyan);
+}
+
+.color-input-native {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
