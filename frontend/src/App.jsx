@@ -32,8 +32,15 @@ const SSRPGenerator = () => {
       }
     };
 
-    canvas.on('selection:created', (e) => updateActiveObjectState(e.target));
-    canvas.on('selection:updated', (e) => updateActiveObjectState(e.target));
+    // Force render selection state
+    canvas.on('selection:created', (e) => {
+      updateActiveObjectState(e.target);
+      canvas.renderAll();
+    });
+    canvas.on('selection:updated', (e) => {
+      updateActiveObjectState(e.target);
+      canvas.renderAll();
+    });
     canvas.on('selection:cleared', () => setActiveObject(null));
 
     return () => {
