@@ -634,3 +634,159 @@ input[type="range"]::-moz-range-thumb {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* ===== Imgur Upload Button ===== */
+.btn-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.btn-upload:hover:not(:disabled) {
+  background: #1bb76e;
+  color: #fff;
+  border-color: #1bb76e;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(27, 183, 110, 0.3);
+}
+.btn-upload:active:not(:disabled) {
+  transform: translateY(0);
+}
+.btn-upload:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-upload.btn-loading {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== Upload Toast ===== */
+.upload-toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 12px 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  min-width: 320px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slideDown 0.3s ease;
+}
+.upload-toast-success {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+.upload-toast-error {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+}
+[data-theme="dark"] .upload-toast-success {
+  background: #052e16;
+  border-color: #166534;
+  color: #86efac;
+}
+[data-theme="dark"] .upload-toast-error {
+  background: #450a0a;
+  border-color: #991b1b;
+  color: #fca5a5;
+}
+
+.upload-toast-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.upload-toast-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.upload-url-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--bg-surface);
+  color: var(--text);
+  outline: none;
+}
+.btn-copy {
+  padding: 5px 12px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn-copy:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn-close-toast {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+  line-height: 1;
+}
+.btn-close-toast:hover {
+  opacity: 1;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* ===== Responsive: Imgur Button ===== */
+@media (max-width: 640px) {
+  .btn-upload span {
+    display: none;
+  }
+  .upload-toast {
+    min-width: 280px;
+    top: 64px;
+    padding: 10px 14px;
+  }
+}
