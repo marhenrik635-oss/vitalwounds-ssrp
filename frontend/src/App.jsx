@@ -7,6 +7,10 @@ const IMGBB_API_KEY = '6d089538da6eb1289765237667240753';
 const SSRPGenerator = () => {
   const canvasRef = useRef(null);
   const fabricCanvasRef = useRef(null);
+  const canvasInnerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  // Native (unscaled) canvas size — the source of truth for all fit math.
+  const nativeSizeRef = useRef({ width: 800, height: 450 });
   const [textInput, setTextInput] = useState('');
   const [fontSize, setFontSize] = useState(20);
   const [fontFamily, setFontFamily] = useState('Arial');
@@ -22,10 +26,28 @@ const SSRPGenerator = () => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('ssrp-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A0A0A' : '#F8F9FA');
   }, [theme]);
 
   const toggleTheme = () => setTheme(t => t === 'light' ? 'dark' : 'light');
   const [textColor, setTextColor] = useState('#ffffff');
+
+  // Scale the Fabric drawing to fit its container while keeping pointer
+  // coordinates accurate. Always computes from the native (unscaled) size so
+  // repeated resizes / orientation changes never accumulate drift.
+  const applyCanvasFit = () => {
+    const inner = canvasInnerRef.current;
+    const canvasEl = fabricCanvasRef.current;
+    if (!inner || !canvasEl) return;
+    const containerWidth = Math.max(280, inner.clientWidth);
+    const { width: nativeW, height: nativeH } = nativeSizeRef.current;
+    if (!nativeW) return;
+    const scale = Math.min(1, containerWidth / nativeW);
+    canvasEl.setDimensions({ width: containerWidth, height: nativeH * scale });
+    canvasEl.setZoom(scale);
+    canvasEl.requestRenderAll();
+  };
 
   useEffect(() => {
     const canvas = new fabric.Canvas(canvasRef.current, {
@@ -35,6 +57,15 @@ const SSRPGenerator = () => {
       selection: true,
     });
     fabricCanvasRef.current = canvas;
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(applyCanvasFit);
+      if (canvasInnerRef.current) resizeObserver.observe(canvasInnerRef.current);
+    }
+    window.addEventListener('resize', applyCanvasFit);
+    // Wait a frame so the container has laid out before measuring.
+    requestAnimationFrame(applyCanvasFit);
 
     const updateActiveObjectState = () => {
       const active = canvas.getActiveObject();
@@ -56,7 +87,7 @@ const SSRPGenerator = () => {
     canvas.on('selection:cleared', () => setActiveObject(null));
     canvas.on('object:added', () => setCanvasEmpty(false));
     canvas.on('object:removed', () => {
-      setCanvasEmpty(canvas.getObjects().length === 0);
+      setCanvasEmpty(canvas.getObjects().length === 0 && !canvas.backgroundImage);
     });
 
     const handleKeyDown = (e) => {
@@ -73,8 +104,10 @@ const SSRPGenerator = () => {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      canvas.dispose();
+      if (resizeObserver) resizeObserver.disconnect();
+      window.removeEventListener('resize', applyCanvasFit);
       window.removeEventListener('keydown', handleKeyDown);
+      canvas.dispose();
     };
   }, []);
 
@@ -94,6 +127,7 @@ const SSRPGenerator = () => {
           }
           canvas.setWidth(width);
           canvas.setHeight(height);
+          nativeSizeRef.current = { width, height };
           img.set({
             scaleX: width / img.width,
             scaleY: height / img.height,
@@ -101,6 +135,9 @@ const SSRPGenerator = () => {
             originY: 'top',
           });
           canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+          setCanvasEmpty(false);
+          // Re-fit the canvas display to the container once the frame renders.
+          requestAnimationFrame(applyCanvasFit);
         });
       };
       reader.readAsDataURL(file);
@@ -125,7 +162,9 @@ const SSRPGenerator = () => {
       hasControls: true,
       hasBorders: true,
       cornerColor: '#00D4FF',
-      cornerSize: 8,
+      cornerSize: 12,
+      touchCornerSize: 28,
+      borderColor: '#00D4FF',
       transparentCorners: false,
     });
     fabricCanvasRef.current.add(text);
@@ -193,16 +232,30 @@ const SSRPGenerator = () => {
     }
   };
 
+  // Export at the canvas' native resolution regardless of the display zoom,
+  // so downloads/uploads are always crisp (not scaled down by mobile fit).
+  const getExportDataURL = () => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return null;
+    const { width: nativeW, height: nativeH } = nativeSizeRef.current;
+    canvas.setZoom(1);
+    canvas.setDimensions({ width: nativeW, height: nativeH });
+    canvas.requestRenderAll();
+    const dataURL = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 1 });
+    // Restore display zoom for the live canvas.
+    requestAnimationFrame(applyCanvasFit);
+    return dataURL;
+  };
+
   const downloadImage = () => {
-    if (fabricCanvasRef.current) {
-      const dataURL = fabricCanvasRef.current.toDataURL({ format: 'png', quality: 1 });
-      const link = document.createElement('a');
-      link.href = dataURL;
-      link.download = 'ssrp-screenshot.png';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
+    const dataURL = getExportDataURL();
+    if (!dataURL) return;
+    const link = document.createElement('a');
+    link.href = dataURL;
+    link.download = 'ssrp-screenshot.png';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const uploadToImgbb = async () => {
@@ -211,7 +264,8 @@ const SSRPGenerator = () => {
     setUploadedUrl('');
     setUploadError('');
     try {
-      const dataURL = fabricCanvasRef.current.toDataURL({ format: 'png', quality: 1 });
+      const dataURL = getExportDataURL();
+      if (!dataURL) return;
       const base64 = dataURL.split(',')[1];
       const formData = new FormData();
       formData.append('key', IMGBB_API_KEY);
@@ -298,7 +352,7 @@ const SSRPGenerator = () => {
           <div className="panel-section">
             <span className="panel-label">Upload Screenshot</span>
             <div className="upload-zone">
-              <input type="file" accept="image/*" onChange={handleImageUpload} />
+              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} />
               <div className="upload-zone-text">
                 <svg className="upload-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
                 <span>Klik untuk pilih gambar game</span>
@@ -378,13 +432,21 @@ const SSRPGenerator = () => {
 
         <div className="canvas-wrapper animate-fade-in-up delay-3">
           <div className="grid-overlay" aria-hidden="true" />
-          <div className="canvas-inner">
+          <div className="canvas-inner" ref={canvasInnerRef}>
             <canvas ref={canvasRef} />
           </div>
           {canvasEmpty && (
             <div className="empty-state">
               <svg className="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
               <p className="empty-state-text">Upload screenshot game, lalu tambah teks untuk memulai.</p>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="empty-state-btn"
+                aria-label="Upload screenshot"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                Upload Screenshot
+              </button>
             </div>
           )}
         </div>
